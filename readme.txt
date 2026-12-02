@@ -12,7 +12,7 @@ Add free hands-on gear tests to any post. Readers check their mouse, keyboard, m
 
 == Description ==
 
-Add free, no-signup RigPolice test tools to any post or page. Pick a tool in the "RigPolice Tool" block, publish, and the widget loads in its own frame and auto-resizes to fit your layout. No account, and nothing tracks your readers.
+Add free, no-signup RigPolice test tools to any post or page. Pick a tool in the "RigPolice Tool" block, publish, and the widget loads in its own frame and auto-resizes to fit your layout. The plugin does not track readers or set cookies on your site.
 
 Tools you can embed include the CPS test, mouse test, DPI analyzer, double-click test, polling-rate test, keyboard tester, monitor test, refresh-rate test, dead-pixel test, tone generator, internet speed test, sensitivity converter, and more. The list is pulled live from RigPolice, so new tools show up in the block automatically.
 
@@ -28,7 +28,7 @@ The plugin is open source (GPL-2.0-or-later). Source and issues: https://github.
 
 = A note from the developer =
 
-Hi, I'm the developer behind RigPolice. I built these gear tests because I kept wanting a quick, honest way to check a mouse, keyboard, or monitor without installing anything or handing over an email, and I figured other people did too. They're free, they run entirely in your reader's browser, and this block just lets you drop them where they're actually useful, inside your own posts. That's the whole idea: no accounts, no tracking, no upsell.
+Hi, I'm the developer behind RigPolice. I built these gear tests because I kept wanting a quick, honest way to check a mouse, keyboard, or monitor without installing anything or handing over an email, and I figured other people did too. They're free, and this block lets you drop them where they're actually useful, inside your own posts. That's the whole idea: no sign-up, no tracking or cookies from the plugin on your site, and no upsell.
 
 If it helps you or your readers, I'd genuinely love to hear about it, and [an honest review](https://wordpress.org/support/plugin/rigpolice-embed/reviews/#new-post) means a lot to a small project like this.
 
@@ -68,7 +68,7 @@ No. Each tool loads in its own frame, and the frame is lazy-loaded, so most brow
 
 = Do my readers get tracked? =
 
-No. Each test runs in the reader's browser inside its own frame, with no account and no cookies set on your site.
+The plugin does not track readers or set cookies on your site, and readers do not need to sign up. See External Services for information about requests made by the embedded tools.
 
 = Does the block add a link to my site? =
 
@@ -90,9 +90,12 @@ What it loads, and when:
 * On the front end, each block outputs a script tag that loads a small per-tool loader script from `https://rigpolice.com/embed/<tool>.js` in the reader's browser. That loader injects the tool's iframe (served from rigpolice.com) and resizes it to fit. The test itself runs inside that iframe, in the reader's own browser.
 * In the block editor only, the block fetches `https://rigpolice.com/embeds.json` (the list of embeddable tools and their modes) and `https://rigpolice.com/games.json` (the sensitivity-converter game list) to fill the tool, mode, and game pickers.
 
-This plugin sends no personal data about you or your readers to RigPolice. The editor requests are plain reads of public catalogs; the front-end loader passes only what you set in the block: the tool you picked, the mode when you preset one, and the converter's game pair when you preset one. Nothing tracks your readers, and the plugin sets no cookies on your site.
+These requests can include ordinary request data such as the IP address, browser user agent, and, depending on the referrer policy, the embedding site's origin. A preset mode or converter game pair can also be sent in the iframe URL. The plugin does not track readers or set cookies on your site.
+
+The Internet Speed Test connects to speed.cloudflare.com. The Packet Loss Test obtains relay credentials from RigPolice and sends test packets through a Cloudflare relay. The Internet Stability Test makes measurement requests to RigPolice.
 
 RigPolice privacy policy: https://rigpolice.com/privacy/
+Cloudflare privacy policy: https://www.cloudflare.com/privacypolicy/
 RigPolice site and contact: https://rigpolice.com/about/
 
 == Changelog ==

@@ -23,8 +23,7 @@ publish, and the widget loads in its own frame and auto-resizes to fit.
 - **No credit link by default**: opt in per embed to a small credit link under the tool;
   opting in also tells the frame to hide its own credit, so RigPolice is credited in exactly one place
   either way.
-- **No account, and nothing tracks your readers** — each test runs in the reader's own browser inside its
-  own frame.
+- **No sign-up**: the plugin does not track readers or set cookies on your site.
 - **Zero build step** — no bundler, no npm dependencies, no `@wordpress/scripts`.
 
 ## Installation
