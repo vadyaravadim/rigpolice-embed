@@ -65,7 +65,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        wp: [ '6.3', '7.1', '7.2-RC3' ]
+        wp: [ '6.3', '7.1.5', '7.2-RC4' ]
     env:
       WP_ENV_CORE: https://wordpress.org/wordpress-${{ matrix.wp }}.zip
       WP_ENV_PHP_VERSION: '8.1'

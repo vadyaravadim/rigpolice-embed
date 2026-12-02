@@ -52,11 +52,11 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
 
 ## The matrix — two ends, not every version
 
-- `matrix.wp: [ '6.3', '7.1', '7.2-RC3' ]` = the **floor** (`Requires at least: 6.3` in BOTH `rigpolice-embed.php` and
-  `readme.txt`) and the **ceiling** (readme's `Tested up to`). In-between versions buy almost nothing: core
+- `matrix.wp: [ '6.3', '7.1.5', '7.2-RC4' ]` = the **floor** (`Requires at least: 6.3` in BOTH `rigpolice-embed.php` and
+  `readme.txt`) and the **ceiling** (readme's `Tested up to` at its latest patch: a bare `7.1` zip is 7.1.0, not what sites run). In-between versions buy almost nothing: core
   only ADDS component APIs across a range like this, so what bites is using something too NEW — which the
   floor catches.
-- **A third leg runs only while the next WordPress is in RC** (`7.2-RC3`): it proves the next version before
+- **A third leg runs only while the next WordPress is in RC** (`7.2-RC4`, the latest RC): it proves the next version before
   `Tested up to` may claim it. On the final release it replaces the old ceiling and `Tested up to` moves with it.
 - **Move each end honestly**: raise the floor only by raising `Requires at least` in BOTH manifests; move the
   ceiling when `Tested up to` moves.
