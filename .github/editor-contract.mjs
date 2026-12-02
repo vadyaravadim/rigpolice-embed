@@ -13,7 +13,18 @@ const PROFILE = mkdtempSync( join( tmpdir(), 'rpe-editor-contract-' ) );
 
 const EMBEDS = [
 	{ slug: 'mouse-test', title: 'Mouse Test', category: 'mouse', width: 640, height: 480 },
-	{ slug: 'cps-test', title: 'CPS Test', category: 'mouse', width: 640, height: 480 },
+	{
+		slug: 'cps-test',
+		title: 'CPS Test',
+		category: 'mouse',
+		preset: 'duration',
+		width: 640,
+		height: 480,
+		modes: [
+			{ value: 1, label: 'CPS Test 1 Second', link: '/mouse/tests/cps-test-1-second/?ref=embed' },
+			{ value: 30, label: 'CPS Test 30 Seconds', link: '/mouse/tests/cps-test-30-seconds/?ref=embed' },
+		],
+	},
 	{ slug: 'key-test', title: 'Keyboard Test', category: 'keyboard', width: 640, height: 480 },
 	{ slug: 'sens-converter', title: 'Sensitivity Converter', category: 'mouse', preset: 'pair', width: 640, height: 480 },
 ];
@@ -351,6 +362,148 @@ async function main() {
 			'the block sidebar, and only the sidebar, links to the WordPress.org review form',
 			JSON.stringify( review )
 		);
+
+		const registered = await cdp.eval( `
+			const t = wp.blocks.getBlockType( 'rigpolice/embed' );
+			return [ 'modekind', 'mode', 'modelink' ].map( ( k ) => t && t.attributes && t.attributes[ k ] ? [ t.attributes[ k ].type, t.attributes[ k ].default ] : null );
+		` );
+		ok(
+			JSON.stringify( registered ) === JSON.stringify( [ [ 'string', '' ], [ 'string', '' ], [ 'string', '' ] ] ),
+			'modekind, mode and modelink are registered as string attributes defaulting to empty',
+			JSON.stringify( registered )
+		);
+
+		const blockId = `wp.data.select( 'core/block-editor' ).getBlocks().find( ( x ) => x.name === 'rigpolice/embed' ).clientId`;
+		const setAttrs = ( a ) =>
+			cdp.eval( `wp.data.dispatch( 'core/block-editor' ).updateBlockAttributes( ${ blockId }, ${ JSON.stringify( a ) } ); return true;` );
+		const attrsNow = () =>
+			cdp.eval( `return wp.data.select( 'core/block-editor' ).getBlock( ${ blockId } ).attributes;` );
+		const fieldsNow = async () => {
+			await sleep( 400 );
+			return cdp.eval( `
+				const doc = document.querySelector( 'iframe[name="editor-canvas"]' ).contentDocument;
+				return [ ...doc.querySelectorAll( '.rigpolice-embed__field' ) ].map( ( f ) => ( {
+					label: f.querySelector( '.rigpolice-embed__field-label' ).textContent,
+					aria: f.querySelector( 'button' ).getAttribute( 'aria-label' ),
+					alert: f.querySelector( '[role="alert"]' ) ? f.querySelector( '[role="alert"]' ).textContent : null,
+				} ) );
+			` );
+		};
+		const mouse = async ( p ) => {
+			for ( const type of [ 'mousePressed', 'mouseReleased' ] ) {
+				await cdp.send( 'Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: 1 } );
+			}
+			await sleep( 700 );
+		};
+		const openField = async ( label ) =>
+			mouse(
+				await cdp.eval( `
+					const f = document.querySelector( 'iframe[name="editor-canvas"]' );
+					const fr = f.getBoundingClientRect();
+					const field = [ ...f.contentDocument.querySelectorAll( '.rigpolice-embed__field' ) ].find(
+						( x ) => x.querySelector( '.rigpolice-embed__field-label' ).textContent === ${ JSON.stringify( label ) }
+					);
+					const r = field.querySelector( 'button' ).getBoundingClientRect();
+					return { x: fr.x + r.x + r.width / 2, y: fr.y + r.y + r.height / 2 };
+				` )
+			);
+		const optionTexts = () =>
+			cdp.eval( `return [ ...document.querySelectorAll( '.rigpolice-embed__picker [role="option"]' ) ].map( ( o ) => o.textContent );` );
+		const pickOption = async ( text ) =>
+			mouse(
+				await cdp.eval( `
+					const o = [ ...document.querySelectorAll( '.rigpolice-embed__picker [role="option"]' ) ].find( ( x ) => x.textContent === ${ JSON.stringify( text ) } );
+					const r = o.getBoundingClientRect();
+					return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+				` )
+			);
+		const popoverOpen = () => cdp.eval( `return !! document.querySelector( '.rigpolice-embed__picker' );` );
+		const labels = ( fields ) => fields.map( ( f ) => f.label ).join( ',' );
+
+		await setAttrs( { tool: 'mouse-test', modekind: '', mode: '', modelink: '' } );
+		let fields = await fieldsNow();
+		ok( labels( fields ) === 'Tool', 'a tool without modes shows no Mode field', JSON.stringify( fields ) );
+
+		await setAttrs( { tool: 'cps-test' } );
+		fields = await fieldsNow();
+		ok( labels( fields ) === 'Tool,Mode', 'a tool with modes shows the Mode field after the Tool field', JSON.stringify( fields ) );
+		ok( fields[ 1 ] && fields[ 1 ].aria === 'Mode: Default', 'the Mode field reads Default when no mode is set', JSON.stringify( fields ) );
+		ok( ! fields[ 1 ] || fields[ 1 ].alert === null, 'no warning while the mode is empty', JSON.stringify( fields ) );
+
+		await openField( 'Mode' );
+		const modeOptions = await optionTexts();
+		ok(
+			JSON.stringify( modeOptions ) === JSON.stringify( [ 'Default', 'CPS Test 1 Second', 'CPS Test 30 Seconds' ] ),
+			'the Mode list is Default, then the catalog modes in order',
+			JSON.stringify( modeOptions )
+		);
+
+		await pickOption( 'CPS Test 30 Seconds' );
+		let a = await attrsNow();
+		ok(
+			a.modekind === 'duration' && a.mode === '30' && a.modelink === '/mouse/tests/cps-test-30-seconds/?ref=embed',
+			'picking a mode stores its kind, value and link',
+			JSON.stringify( a )
+		);
+		ok( ! ( await popoverOpen() ), 'picking a mode closes the picker' );
+		fields = await fieldsNow();
+		ok( fields[ 1 ] && fields[ 1 ].aria === 'Mode: CPS Test 30 Seconds', 'the Mode field shows the picked label', JSON.stringify( fields ) );
+
+		await openField( 'Mode' );
+		await pickOption( 'Default' );
+		a = await attrsNow();
+		ok( a.modekind === '' && a.mode === '' && a.modelink === '', 'picking Default clears the mode, kind and link', JSON.stringify( a ) );
+		ok( ! ( await popoverOpen() ), 'picking Default closes the picker' );
+
+		await setAttrs( { modekind: 'duration', mode: '1', modelink: '/mouse/tests/cps-test-1-second/?ref=embed' } );
+		await openField( 'Tool' );
+		await pickOption( 'Keyboard Test • keyboard' );
+		a = await attrsNow();
+		ok(
+			a.tool === 'key-test' && a.modekind === '' && a.mode === '' && a.modelink === '',
+			'changing the tool clears the mode, kind and link',
+			JSON.stringify( a )
+		);
+
+		await setAttrs( { tool: 'cps-test', modekind: 'duration', mode: '45', modelink: '/gone/?ref=embed' } );
+		fields = await fieldsNow();
+		ok(
+			fields[ 1 ] && fields[ 1 ].alert !== null && fields[ 1 ].alert.includes( '45' ) && ! /still/i.test( fields[ 1 ].alert ),
+			'a saved mode missing from the catalog raises a warning that names it and promises nothing',
+			JSON.stringify( fields )
+		);
+		await openField( 'Mode' );
+		const orphanOptions = await optionTexts();
+		ok(
+			orphanOptions[ orphanOptions.length - 1 ] === '45 (no longer in the catalog)',
+			'the stale mode stays in the list, marked as no longer in the catalog',
+			JSON.stringify( orphanOptions )
+		);
+		await pickOption( 'Default' );
+
+		await setAttrs( { tool: 'mouse-test', modekind: 'duration', mode: '45', modelink: '' } );
+		fields = await fieldsNow();
+		ok(
+			labels( fields ) === 'Tool,Mode' && fields[ 1 ].alert !== null,
+			'a stale mode on a tool with no modes still shows the Mode field with its warning',
+			JSON.stringify( fields )
+		);
+
+		await setAttrs( { tool: 'cps-test', modekind: 'oldkind', mode: '1', modelink: '' } );
+		fields = await fieldsNow();
+		ok(
+			fields[ 1 ] && fields[ 1 ].alert !== null && fields[ 1 ].alert.includes( 'The saved mode 1 is no longer' ),
+			'a saved mode whose kind no longer matches the tool raises the same warning',
+			JSON.stringify( fields )
+		);
+		await openField( 'Mode' );
+		const staleKindOptions = await optionTexts();
+		ok(
+			staleKindOptions[ staleKindOptions.length - 1 ] === '1 (no longer in the catalog)',
+			'the stale-kind mode is listed as no longer in the catalog',
+			JSON.stringify( staleKindOptions )
+		);
+		await pickOption( 'Default' );
 
 		console.log( `\n${ passed } passed, ${ failed } failed` );
 		process.exit( failed > 0 ? 1 : 0 );

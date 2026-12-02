@@ -26,8 +26,10 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   'firstInputElement'`** regression — a value that exists only from WP 7.0 on, so on 6.3–6.9 the popover focused
   its own container, the list never expanded, and arrow keys did nothing while every PHP gate stayed green.
   That regression is the reason the matrix exists.
-- **Zero-build stays intact**: no `package.json`, no `composer.json`. wp-env + the browser harness run via
-  `npx`/`node`; plugin-check brings its own WordPress.
+- **Zero-build stays intact**: no root `package.json`, no `composer.json`. The CI tools (wp-env, eslint) live in
+  `.github/tools/package.json` (export-ignored with `.github`, never shipped) so Dependabot can bump them; jobs
+  `npm ci --prefix .github/tools` and put its `.bin` on `PATH`. Its `overrides` patch wp-env's vulnerable
+  transitive deps: drop each once wp-env ships the fix. plugin-check brings its own WordPress.
 
 ## The fourth gate lives in `release.yml`: `changelog`
 
@@ -52,10 +54,12 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
 
 ## The matrix — two ends, not every version
 
-- `matrix.wp: [ '6.3', '7.1' ]` = the **floor** (`Requires at least: 6.3` in BOTH `rigpolice-embed.php` and
-  `readme.txt`) and the **ceiling** (readme's `Tested up to`). In-between versions buy almost nothing: core
+- `matrix.wp: [ '6.3', '7.1.5', '7.2-RC4' ]` = the **floor** (`Requires at least: 6.3` in BOTH `rigpolice-embed.php` and
+  `readme.txt`) and the **ceiling** (readme's `Tested up to` at its latest patch: a bare `7.1` zip is 7.1.0, not what sites run). In-between versions buy almost nothing: core
   only ADDS component APIs across a range like this, so what bites is using something too NEW — which the
   floor catches.
+- **A third leg runs only while the next WordPress is in RC** (`7.2-RC4`, the latest RC): it proves the next version before
+  `Tested up to` may claim it. On the final release it replaces the old ceiling and `Tested up to` moves with it.
 - **Move each end honestly**: raise the floor only by raising `Requires at least` in BOTH manifests; move the
   ceiling when `Tested up to` moves.
 - `fail-fast: false` — "the floor is broken, the current one is fine" is the whole point; fail-fast would hide
@@ -68,12 +72,13 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   ignored `WP_ENV_CORE` would run the SAME WordPress on every matrix leg and report all-green — a matrix that
   tests one version while claiming to test the range. The step greps `wp core version` and `exit 1`s on
   mismatch.
-- **`WP_ENV_PHP_VERSION: '8.1'`** — one PHP across the whole range, and it must be one they all support: WP
-  6.3 predates PHP 8.3 (wp-env's default) and the plugin floor is `Requires PHP: 7.4`. 8.1 sits inside every
-  supported set, so a red is the plugin's fault, not the interpreter's.
-- **`node-version: '24'` is a REQUIREMENT, not a preference** — the CDP harness talks over Node's BUILT-IN
-  `WebSocket` global (no puppeteer, no playwright), stable only from Node 22.
-- `@wordpress/env@11.13.0` is PINNED like every action here — an unpinned toolchain reds every open branch on
+- **`WP_ENV_PHP_VERSION`: the floor leg runs the PHP floor, the rest `8.1`.** `include` pairs WP `6.3` with
+  `Requires PHP: 7.4`, so PHP-8-only syntax reds before a 7.4 site fatals; raise it with `Requires PHP` in BOTH
+  manifests. `8.1` elsewhere sits inside every supported set (WP 6.3 predates PHP 8.3, wp-env's default), so a
+  red is the plugin's fault, not the interpreter's.
+- **`node-version: '26'` is a REQUIREMENT, not a preference** — the CDP harness talks over Node's BUILT-IN
+  `WebSocket` global (no puppeteer, no playwright), stable only from Node 22 (wp-env 12 also needs `>=22.13`).
+- `@wordpress/env` and `eslint` are exact-pinned in `.github/tools/package.json` like every action here — an unpinned toolchain reds every open branch on
   an upstream release with nobody having changed code.
 
 ## The two guards that read backwards
@@ -115,6 +120,7 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   soft-404 HTML that parsed), not as an empty catalog. `grep '^\s*\['` matches any LINE opening a bracket, so
   a nested array inside an error envelope would pass; jq asserts the WHOLE body is an array, which is what
   `Array.isArray` does.
+- **`embeds.json` also gets a `modes` shape check** (absent, or an array of `{value: number|string, label: string, link: string starting with /}`): the editor reads `modes` by field name, so a reshaped list breaks the Mode picker with no plugin change. Same signal-only status.
 
 ## `render-contract.php` invariants
 
@@ -132,7 +138,7 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   not a cosmetic bug) and `showcredit` drops it; `data-from`/`data-to` are emitted only when both games are set
   AND differ (the same guard the loader applies); absent `width` emits NO `data-width` (the loader falls back to
   the tool's default only when the attribute is missing); a quote in `tool` (`rawurlencode`d) or in a game
-  (`esc_attr` via `wp_get_script_tag()`) cannot break out; a game is the case that proves `&quot;`.
+  (`esc_attr` via `wp_get_script_tag()`) cannot break out; a game is the case that proves `&quot;`; a mode emits `data-<kind>` and `data-link` only for a lowercase-word, non-reserved kind (fictional `testkind`; `width`, `link`, `nocredit`, `nofollow`, `from`, `to` and `width\n` pinned), a link that starts with `/`, and a trimmed kind; no mode attributes change nothing.
 
 ## `editor-contract.mjs` invariants
 
@@ -154,6 +160,7 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   popover's first tabbable (so core's own `focusOnMount` would land there and the test can actually fail); and
   the suggestion list is expanded on open with no typing. Then ArrowDown moves `aria-activedescendant`, and
   Enter commits `tool` into the block attributes.
+- The Mode picker is pinned against a fixture `cps-test` row carrying `preset: 'duration'` and two `modes`: the field exists only for a tool with modes (or a stored mode), the list is Default then the catalog order, a pick stores `modekind` / `mode` / `modelink` and closes, Default clears all three and closes, a tool change clears them, and a stored mode missing from the catalog shows an alert that names it and an orphan option. The live catalog carries no modes until the site deploys them, so the contract never reads it.
 - The tool-picker wait is wrapped so a timeout reports WHY (block registered? blocks in editor? canvas found?
   placeholder text?) — a bare "timed out" is almost always either an unregistered block or a stub that didn't
   take.

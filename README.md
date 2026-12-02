@@ -16,13 +16,14 @@ publish, and the widget loads in its own frame and auto-resizes to fit.
   appears in the block automatically, so the plugin and the site can never drift.
 - **Sensitivity-converter game-pair preset** (e.g. CS:GO → Valorant) so the embedded converter opens on
   the conversion your post covers.
+- **Mode preset** for tools that come in several modes (a CPS test duration, a tone frequency): the
+  block lists the modes the site publishes and the embed opens on the one you pick.
 - **Auto-resizing frame** — it opens at the tool's default height, then the widget reports its real
   height over `postMessage`; no inner scrollbar, no height to maintain.
 - **No credit link by default**: opt in per embed to a small credit link under the tool;
   opting in also tells the frame to hide its own credit, so RigPolice is credited in exactly one place
   either way.
-- **No account, and nothing tracks your readers** — each test runs in the reader's own browser inside its
-  own frame.
+- **No sign-up**: the plugin does not track readers or set cookies on your site.
 - **Zero build step** — no bundler, no npm dependencies, no `@wordpress/scripts`.
 
 ## Installation
@@ -48,7 +49,7 @@ The block is **dynamic**: `save()` returns `null` and `render.php` prints the se
 would be removed for non-admin editors).
 
 The emitted snippet loads `https://rigpolice.com/embed/<tool>.js` and carries `data-from`/`data-to` for the sensitivity
-converter, an optional `data-width`, and `data-nocredit` by default (dropped when you opt into the credit
+converter, an optional `data-<kind>` + `data-link` for a mode preset, an optional `data-width`, and `data-nocredit` by default (dropped when you opt into the credit
 link). Everything else (the iframe dimensions, `allow` flags, the credit text and its `rel`) lives in
 the loader on `rigpolice.com`, so the block stays tiny and never needs a release to keep up with the site. The editor fetches the tool list from
 [`/embeds.json`](https://rigpolice.com/embeds.json) and the converter games from
@@ -63,7 +64,7 @@ Zero-build by design: plain `wp.*` globals in `index.js`, dependencies declared 
 |------|------|
 | `rigpolice-embed.php` | Plugin header + `register_block_type()` on `init`. |
 | `block.json` | Block metadata (attributes, editor script, dynamic render). |
-| `index.js` | Editor UI (tool picker, size preview, converter pair picker, credit-link toggle). |
+| `index.js` | Editor UI (tool picker, mode picker, size preview, converter pair picker, credit-link toggle). |
 | `index.asset.php` | Hand-written dependency manifest for `index.js` (version read from the plugin header). |
 | `render.php` | Server render → the loader snippet. |
 | `readme.txt` | WordPress.org-style readme. |

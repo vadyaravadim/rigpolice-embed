@@ -14,7 +14,7 @@ paths:
 
 - **The block is DYNAMIC on purpose.** `save()` returns `null`; `render.php` emits the loader `<script>` server-side, so WP's KSES never strips it. A static `save()` output carrying a `<script>` would be filtered away for non-admin editors. Do not "simplify" this into a static save.
 
-- **`wp_get_script_tag()` does ALL the escaping** — `esc_url` on `src`, `esc_attr` on every other attribute, boolean attributes emitted name-only. So the array passed to it needs no manual escaping, and the output carries no literal `<script>` string for KSES to touch. Author-controlled values (`tool`, `from`, `to`) cannot break out of their attribute.
+- **`wp_get_script_tag()` does ALL the escaping** — `esc_url` on `src`, `esc_attr` on every other attribute, boolean attributes emitted name-only. So the array passed to it needs no manual escaping, and the output carries no literal `<script>` string for KSES to touch. Author-controlled values (`tool`, `from`, `to`, `mode`) cannot break out of their attribute.
 
 - **WPCS does not know `wp_get_script_tag()` or `get_block_wrapper_attributes()` are escaping functions**, so the single `printf` in `render.php` is wrapped in `phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped` / `phpcs:enable`. Both outputs are already WP-escaped; the suppression is a WPCS blind spot, not a real bypass.
 
@@ -26,6 +26,7 @@ paths:
   - No `data-anchor`: the loader bakes the brand anchor and ignores the attribute, and a legacy `anchor` attribute in an old saved block is never emitted (pinned by the render contract).
   - `data-from` / `data-to` — the converter game pair, emitted **only when both are set AND differ**, mirroring the loader's own guard. A stray or half pair desyncs the block from the loader.
   - `data-width` — optional integer px, only when `> 0`. The loader caps the frame's max-width; height stays auto. Absent means "use the tool's default width", so it must not be emitted when unset.
+  - `data-<modekind>` + `data-link` — the preset mode of a multi-mode tool (a CPS duration, a tone frequency). Three string attributes: `modekind` (the catalog row's `preset`), `mode` (the value) and `modelink` (the variant page path the catalog supplies). `data-<modekind>=<mode>` is emitted only when `mode` is non-empty and the trimmed `modekind` matches `/^[a-z]+$/` (`trim()` above strips the trailing newline a bare `$` would let through) and is not in `$reserved_kinds`; `data-link` only alongside a valid mode and only when `modelink` starts with `/` (the loader prepends its own origin). No kind list is hardcoded here: a kind the site adds works with no release. `$reserved_kinds` (`from`, `to`, `width`, `link`, `nocredit`, `nofollow`) is a hand-kept mirror of the attributes the loader already owns, so a new loader attribute is added to it in the same release.
   - `data-nocredit` — emitted when `showcredit` is falsy, i.e. the host-DOM credit link is **OFF by default**. WP.org Guideline 10 requires credit links to be opt-in; dropping this attribute ships an unsolicited credit link and is a guideline violation, not a cosmetic bug. The tool's own in-frame attribution still credits RigPolice.
   - Dimensions, iframe `allow` flags, and the brand link's `rel` are owned by the loader — never re-declare them here.
 

@@ -30,10 +30,17 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: .github/tools/package-lock.json
+
+      - name: Install the pinned CI tools
+        run: |
+          npm ci --prefix .github/tools
+          echo "$GITHUB_WORKSPACE/.github/tools/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: JavaScript
-        run: npx --yes eslint@10 .
+        run: eslint .
 
       - name: CSS
         run: node .github/no-comments-css.mjs
@@ -60,37 +67,53 @@ jobs:
           ignore-codes: ${{ !inputs.strict-readme && 'outdated_tested_upto_header' || '' }}
 
   contracts:
-    name: Contracts (WP ${{ matrix.wp }})
+    name: Contracts (WP ${{ matrix.wp }}, PHP ${{ matrix.php || '8.1' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        wp: [ '6.3', '7.1' ]
+        wp: [ '6.3', '7.1.5', '7.2-RC4' ]
+        include:
+          - wp: '6.3'
+            php: '7.4'
     env:
       WP_ENV_CORE: https://wordpress.org/wordpress-${{ matrix.wp }}.zip
-      WP_ENV_PHP_VERSION: '8.1'
+      WP_ENV_PHP_VERSION: ${{ matrix.php || '8.1' }}
       WP_BASE_URL: http://localhost:9400
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: .github/tools/package-lock.json
+
+      - name: Install the pinned CI tools
+        run: |
+          npm ci --prefix .github/tools
+          echo "$GITHUB_WORKSPACE/.github/tools/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Start WordPress ${{ matrix.wp }}
-        run: npx --yes @wordpress/env@11.13.0 start
+        run: wp-env start
 
       - name: Confirm the WordPress under test really is ${{ matrix.wp }}
         run: |
-          actual=$(npx --yes @wordpress/env@11.13.0 run cli wp core version 2>/dev/null | tr -d '\r' | grep -E '^[0-9]+\.[0-9]+' | head -1)
+          actual=$(wp-env run cli wp core version 2>/dev/null | tr -d '\r' | grep -E '^[0-9]+\.[0-9]+' | head -1)
           echo "requested=${{ matrix.wp }} actual=$actual"
           case "$actual" in
             ${{ matrix.wp }}|${{ matrix.wp }}.*) ;;
             *) echo "::error::asked for WordPress ${{ matrix.wp }} but the stand is running '$actual' — WP_ENV_CORE was not honored, so this job would have tested the wrong version"; exit 1 ;;
           esac
 
+      - name: Confirm the PHP under test really is ${{ matrix.php || '8.1' }}
+        run: |
+          actual=$(wp-env run cli php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;' 2>/dev/null | tr -d '\r' | grep -E '^[0-9]+\.[0-9]+$' | head -1)
+          echo "requested=$WP_ENV_PHP_VERSION actual=$actual"
+          [ "$actual" = "$WP_ENV_PHP_VERSION" ] || { echo "::error::asked for PHP $WP_ENV_PHP_VERSION but the stand runs '$actual'"; exit 1; }
+
       - name: Render contract (render.php output)
-        run: npx --yes @wordpress/env@11.13.0 run cli wp eval-file wp-content/plugins/rigpolice-embed/.github/render-contract.php
+        run: wp-env run cli wp eval-file wp-content/plugins/rigpolice-embed/.github/render-contract.php
 
       - name: Editor contract (block editor behaviour)
         run: node .github/editor-contract.mjs
@@ -106,6 +129,9 @@ jobs:
           for url in https://rigpolice.com/embeds.json https://rigpolice.com/games.json; do
             body=$(curl -fsSL --max-time 20 "$url") || { echo "::warning::$url is unreachable"; fail=1; continue; }
             echo "$body" | jq -e 'type == "array"' >/dev/null 2>&1 || { echo "::warning::$url did not return a JSON array"; fail=1; continue; }
+            if [ "$url" = https://rigpolice.com/embeds.json ]; then
+              echo "$body" | jq -e 'all(.[]; .modes == null or (.modes | type == "array" and all(.[]; ((.value | type) == "number" or (.value | type) == "string") and (.label | type) == "string" and (.link | type) == "string" and (.link | startswith("/")))))' >/dev/null 2>&1 || { echo "::warning::$url has a malformed modes list"; fail=1; continue; }
+            fi
             echo "$url: ok"
           done
           exit "$fail"

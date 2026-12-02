@@ -62,6 +62,26 @@
 		} );
 	}
 
+	function orphanOption( value ) {
+		return {
+			label: value + ' ' + __( '(no longer in the catalog)', 'rigpolice-embed' ),
+			value: value,
+		};
+	}
+
+	function modesOf( row ) {
+		return row && Array.isArray( row.modes ) ? row.modes : [];
+	}
+
+	function findMode( row, value, kind ) {
+		if ( ! row || ( kind || '' ) !== ( row.preset || '' ) ) {
+			return undefined;
+		}
+		return modesOf( row ).find( function ( m ) {
+			return String( m.value ) === value;
+		} );
+	}
+
 	var CHEVRON_DOWN = el(
 		'svg',
 		{
@@ -132,7 +152,7 @@
 								placeholder: config.placeholder,
 								onChange: function ( value ) {
 									config.onChange( value );
-									if ( value ) {
+									if ( value !== null ) {
 										picker.onClose();
 									}
 								},
@@ -159,6 +179,9 @@
 			var from = props.attributes.from;
 			var to = props.attributes.to;
 			var width = props.attributes.width;
+			var mode = props.attributes.mode;
+			var modekind = props.attributes.modekind;
+			var modelink = props.attributes.modelink;
 			var setAttributes = props.setAttributes;
 			var fieldId = 'rigpolice-embed-' + props.clientId;
 
@@ -230,19 +253,25 @@
 							return { label: t.title + ' • ' + t.category, value: t.slug };
 						} );
 
-					return options.concat(
-						orphanSlugs( tools, [ tool ] ).map( function ( slug ) {
-							return {
-								label:
-									slug +
-									' ' +
-									__( '(no longer in the catalog)', 'rigpolice-embed' ),
-								value: slug,
-							};
-						} )
-					);
+					return options.concat( orphanSlugs( tools, [ tool ] ).map( orphanOption ) );
 				},
 				[ tools, category, tool ]
+			);
+
+			var modeOptions = useMemo(
+				function () {
+					var row = Array.isArray( tools ) ? findBySlug( tools, tool ) : undefined;
+					var options = [ { label: __( 'Default', 'rigpolice-embed' ), value: '' } ].concat(
+						modesOf( row ).map( function ( m ) {
+							return { label: m.label, value: String( m.value ) };
+						} )
+					);
+
+					return mode && ! findMode( row, mode, modekind )
+						? options.concat( orphanOption( mode ) )
+						: options;
+				},
+				[ tools, tool, mode, modekind ]
 			);
 
 			var gameOptions = useMemo(
@@ -255,17 +284,7 @@
 						return { label: g.name, value: g.slug };
 					} );
 
-					return options.concat(
-						orphanSlugs( games, [ from, to ] ).map( function ( slug ) {
-							return {
-								label:
-									slug +
-									' ' +
-									__( '(no longer in the catalog)', 'rigpolice-embed' ),
-								value: slug,
-							};
-						} )
-					);
+					return options.concat( orphanSlugs( games, [ from, to ] ).map( orphanOption ) );
 				},
 				[ games, from, to ]
 			);
@@ -414,13 +433,61 @@
 							return;
 						}
 
-						setAttributes( { tool: value || '', from: '', to: '' } );
+						setAttributes( {
+							tool: value || '',
+							from: '',
+							to: '',
+							modekind: '',
+							mode: '',
+							modelink: '',
+						} );
 
 						if ( value ) {
 							setCategory( '' );
 						}
 					},
 				} );
+
+				var modePicker = null;
+				if ( selected && ( modesOf( selected ).length || mode ) ) {
+					var pickedMode = findMode( selected, mode, modekind );
+					modePicker = pickerField( {
+						id: fieldId + '-mode',
+						label: __( 'Mode', 'rigpolice-embed' ),
+						value: mode,
+						valueLabel: pickedMode ? pickedMode.label : mode,
+						emptyLabel: __( 'Default', 'rigpolice-embed' ),
+						error:
+							mode && ! pickedMode
+								? sprintf(
+										/* translators: %s: the saved mode value that is no longer in the catalog. */
+										__(
+											'The saved mode %s is no longer in the RigPolice catalog, so it may not apply for readers. Pick a replacement, or choose Default.',
+											'rigpolice-embed'
+										),
+										mode
+								  )
+								: null,
+						options: modeOptions,
+						placeholder: __( 'Search modes…', 'rigpolice-embed' ),
+						onChange: function ( value ) {
+							if ( ( value || '' ) === mode ) {
+								return;
+							}
+
+							var match = value ? findMode( selected, value, selected.preset ) : undefined;
+							setAttributes(
+								match
+									? {
+											modekind: selected.preset || '',
+											mode: String( match.value ),
+											modelink: match.link || '',
+									  }
+									: { modekind: '', mode: '', modelink: '' }
+							);
+						},
+					} );
+				}
 
 				var pairPicker = null;
 				if ( selected && selected.preset === 'pair' ) {
@@ -503,6 +570,7 @@
 					cmp.Placeholder,
 					{ label: LABEL, instructions: instructions },
 					toolPicker,
+					modePicker,
 					pairPicker,
 					toolsPageLink
 				);
