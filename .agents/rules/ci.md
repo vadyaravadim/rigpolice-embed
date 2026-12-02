@@ -26,8 +26,10 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   'firstInputElement'`** regression — a value that exists only from WP 7.0 on, so on 6.3–6.9 the popover focused
   its own container, the list never expanded, and arrow keys did nothing while every PHP gate stayed green.
   That regression is the reason the matrix exists.
-- **Zero-build stays intact**: no `package.json`, no `composer.json`. wp-env + the browser harness run via
-  `npx`/`node`; plugin-check brings its own WordPress.
+- **Zero-build stays intact**: no root `package.json`, no `composer.json`. The CI tools (wp-env, eslint) live in
+  `.github/tools/package.json` (export-ignored with `.github`, never shipped) so Dependabot can bump them; jobs
+  `npm ci --prefix .github/tools` and put its `.bin` on `PATH`. Its `overrides` patch wp-env's vulnerable
+  transitive deps: drop each once wp-env ships the fix. plugin-check brings its own WordPress.
 
 ## The fourth gate lives in `release.yml`: `changelog`
 
@@ -75,7 +77,7 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   supported set, so a red is the plugin's fault, not the interpreter's.
 - **`node-version: '26'` is a REQUIREMENT, not a preference** — the CDP harness talks over Node's BUILT-IN
   `WebSocket` global (no puppeteer, no playwright), stable only from Node 22 (wp-env 12 also needs `>=22.13`).
-- `@wordpress/env@12.3.0` is PINNED like every action here — an unpinned toolchain reds every open branch on
+- `@wordpress/env` and `eslint` are exact-pinned in `.github/tools/package.json` like every action here — an unpinned toolchain reds every open branch on
   an upstream release with nobody having changed code.
 
 ## The two guards that read backwards

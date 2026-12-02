@@ -5,7 +5,7 @@
 /*.zip
 /build/
 
-# Node tooling, if ever introduced locally (wp-env runs via npx, the plugin has no repo deps)
+# CI tools install (.github/tools); the plugin itself has no deps
 node_modules/
 
 # wp-env local override — opt in to a LOCAL rigpolice build (RIGPOLICE_EMBED_DEV_ORIGIN); never committed

@@ -26,9 +26,9 @@ rule(s) mapped to it. A comment also rots silently — the code moves, the comme
 shape, and nothing turns red. A rule is ONE place, so a stale one is findable and fixable once.
 
 **The rule: code contains NO comments,** enforced by the `no-comments` CI job — three real parsers, and
-still **zero dependencies** (the repo has no `package.json` and must not get one):
+still **zero plugin dependencies** (no root `package.json`; CI tools only in `.github/tools/package.json`):
 
-- **JS** (`index.js`, `.github/*.mjs`) — `npx --yes eslint@10 .` against `eslint.config.mjs`, which
+- **JS** (`index.js`, `.github/*.mjs`) — `eslint .` (from `.github/tools`) against `eslint.config.mjs`, which
   imports nothing and defines the rule inline. `--fix` strips.
 - **CSS** (`editor.css`) — `.github/no-comments-css.mjs`, a quote-aware scanner (`content: "/*"` is legal
   CSS, so a regex would cut from inside a string).
@@ -172,7 +172,7 @@ npx --yes @wp-playground/cli@<ver> run-blueprint \
 
 ## Local dev stand (wp-env) — for e2e testing the block
 
-`npx @wordpress/env start` boots WP on `localhost:9400` (admin/password) with the plugin mounted live from
+`npm ci --prefix .github/tools`, then `.github/tools/node_modules/.bin/wp-env start` boots WP on `localhost:9400` (admin/password) with the plugin mounted live from
 the working tree, so editor edits show up on reload with no build step. Drive the real editor with
 `wp.data` (`insertBlock` / `updateBlockAttributes`) rather than clicking the inserter, and create
 front-end fixtures with `wp post create --post_content='<!-- wp:rigpolice/embed {...} /-->'` — far faster
