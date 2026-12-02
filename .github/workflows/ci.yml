@@ -30,7 +30,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
 
       - name: JavaScript
         run: npx --yes eslint@10 .
@@ -65,7 +65,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        wp: [ '6.3', '7.1' ]
+        wp: [ '6.3', '7.1', '7.2-RC3' ]
     env:
       WP_ENV_CORE: https://wordpress.org/wordpress-${{ matrix.wp }}.zip
       WP_ENV_PHP_VERSION: '8.1'
@@ -75,14 +75,14 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
 
       - name: Start WordPress ${{ matrix.wp }}
-        run: npx --yes @wordpress/env@11.13.0 start
+        run: npx --yes @wordpress/env@12.3.0 start
 
       - name: Confirm the WordPress under test really is ${{ matrix.wp }}
         run: |
-          actual=$(npx --yes @wordpress/env@11.13.0 run cli wp core version 2>/dev/null | tr -d '\r' | grep -E '^[0-9]+\.[0-9]+' | head -1)
+          actual=$(npx --yes @wordpress/env@12.3.0 run cli wp core version 2>/dev/null | tr -d '\r' | grep -E '^[0-9]+\.[0-9]+' | head -1)
           echo "requested=${{ matrix.wp }} actual=$actual"
           case "$actual" in
             ${{ matrix.wp }}|${{ matrix.wp }}.*) ;;
@@ -90,7 +90,7 @@ jobs:
           esac
 
       - name: Render contract (render.php output)
-        run: npx --yes @wordpress/env@11.13.0 run cli wp eval-file wp-content/plugins/rigpolice-embed/.github/render-contract.php
+        run: npx --yes @wordpress/env@12.3.0 run cli wp eval-file wp-content/plugins/rigpolice-embed/.github/render-contract.php
 
       - name: Editor contract (block editor behaviour)
         run: node .github/editor-contract.mjs

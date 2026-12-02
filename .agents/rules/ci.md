@@ -52,10 +52,12 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
 
 ## The matrix — two ends, not every version
 
-- `matrix.wp: [ '6.3', '7.1' ]` = the **floor** (`Requires at least: 6.3` in BOTH `rigpolice-embed.php` and
+- `matrix.wp: [ '6.3', '7.1', '7.2-RC3' ]` = the **floor** (`Requires at least: 6.3` in BOTH `rigpolice-embed.php` and
   `readme.txt`) and the **ceiling** (readme's `Tested up to`). In-between versions buy almost nothing: core
   only ADDS component APIs across a range like this, so what bites is using something too NEW — which the
   floor catches.
+- **A third leg runs only while the next WordPress is in RC** (`7.2-RC3`): it proves the next version before
+  `Tested up to` may claim it. On the final release it replaces the old ceiling and `Tested up to` moves with it.
 - **Move each end honestly**: raise the floor only by raising `Requires at least` in BOTH manifests; move the
   ceiling when `Tested up to` moves.
 - `fail-fast: false` — "the floor is broken, the current one is fine" is the whole point; fail-fast would hide
@@ -71,9 +73,9 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
 - **`WP_ENV_PHP_VERSION: '8.1'`** — one PHP across the whole range, and it must be one they all support: WP
   6.3 predates PHP 8.3 (wp-env's default) and the plugin floor is `Requires PHP: 7.4`. 8.1 sits inside every
   supported set, so a red is the plugin's fault, not the interpreter's.
-- **`node-version: '24'` is a REQUIREMENT, not a preference** — the CDP harness talks over Node's BUILT-IN
-  `WebSocket` global (no puppeteer, no playwright), stable only from Node 22.
-- `@wordpress/env@11.13.0` is PINNED like every action here — an unpinned toolchain reds every open branch on
+- **`node-version: '26'` is a REQUIREMENT, not a preference** — the CDP harness talks over Node's BUILT-IN
+  `WebSocket` global (no puppeteer, no playwright), stable only from Node 22 (wp-env 12 also needs `>=22.13`).
+- `@wordpress/env@12.3.0` is PINNED like every action here — an unpinned toolchain reds every open branch on
   an upstream release with nobody having changed code.
 
 ## The two guards that read backwards
