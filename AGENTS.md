@@ -12,7 +12,7 @@ live in the editor to fill its pickers: `rigpolice.com/embeds.json` (tools) + `r
 
 **Dynamic block** (`save()` returns `null`): `render.php` emits the loader `<script>` server-side so
 WP's KSES never strips it (a static `save()` output would be filtered for non-admin editors). The editor
-(`index.js`) fetches the two catalogs live to fill the tool + game pickers.
+(`index.js`) fetches the two catalogs live to fill the tool, mode and game pickers.
 
 ## Core principle — the code carries no comments
 

@@ -17,7 +17,10 @@
 		"showcredit": { "type": "boolean", "default": false },
 		"from": { "type": "string", "default": "" },
 		"to": { "type": "string", "default": "" },
-		"width": { "type": "number" }
+		"width": { "type": "number" },
+		"modekind": { "type": "string", "default": "" },
+		"mode": { "type": "string", "default": "" },
+		"modelink": { "type": "string", "default": "" }
 	},
 	"editorScript": "file:./index.js",
 	"editorStyle": "file:./editor.css",

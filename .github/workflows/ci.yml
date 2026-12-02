@@ -106,6 +106,9 @@ jobs:
           for url in https://rigpolice.com/embeds.json https://rigpolice.com/games.json; do
             body=$(curl -fsSL --max-time 20 "$url") || { echo "::warning::$url is unreachable"; fail=1; continue; }
             echo "$body" | jq -e 'type == "array"' >/dev/null 2>&1 || { echo "::warning::$url did not return a JSON array"; fail=1; continue; }
+            if [ "$url" = https://rigpolice.com/embeds.json ]; then
+              echo "$body" | jq -e 'all(.[]; .modes == null or (.modes | type == "array" and all(.[]; ((.value | type) == "number" or (.value | type) == "string") and (.label | type) == "string" and (.link | type) == "string" and (.link | startswith("/")))))' >/dev/null 2>&1 || { echo "::warning::$url has a malformed modes list"; fail=1; continue; }
+            fi
             echo "$url: ok"
           done
           exit "$fail"

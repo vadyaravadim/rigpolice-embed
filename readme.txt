@@ -4,7 +4,7 @@ Tags: gaming, speed test, calculator, interactive, diagnostics
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.12
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,8 @@ Tools you can embed include the CPS test, mouse test, DPI analyzer, double-click
 Browse every embeddable tool, grouped by section and with a live demo of each: https://rigpolice.com/embed-tools/
 
 For the sensitivity converter, you can preset a game pair (for example CS:GO to Valorant) so the embedded widget opens on the conversion your post covers. Readers can still switch games inside the widget.
+
+Some tools come in several modes, such as the CPS test with different durations. Pick a mode in the block and the widget opens on it. Leave it on Default for the tool's standard mode.
 
 An optional credit link can be shown under the tool. It is off by default; turn it on per embed with the Show credit link toggle in the block sidebar.
 
@@ -53,7 +55,7 @@ Thanks for giving it a try.
 = Add a tool to a post =
 
 1. Edit any post or page in the block editor and add the "RigPolice Tool" block.
-2. Click the Tool field and pick a tool from the panel that opens: search the list, or narrow it to a section (mouse, keyboard, monitor, and so on). The catalog is pulled live from RigPolice. For the sensitivity converter you also pick a From and a To game the same way.
+2. Click the Tool field and pick a tool from the panel that opens: search the list, or narrow it to a section (mouse, keyboard, monitor, and so on). The catalog is pulled live from RigPolice. For the sensitivity converter you also pick a From and a To game the same way, and for a tool with several modes, such as the CPS test, you can pick a Mode.
 3. Publish. The widget loads in its own frame and auto-resizes to fit, with no configuration, no accounts, and nothing to set up on the RigPolice side.
 
 The block requires the WordPress block editor (Gutenberg). On sites running the Classic Editor, switch the post to the block editor to add it.
@@ -86,14 +88,18 @@ This plugin connects to RigPolice (https://rigpolice.com), the service that host
 What it loads, and when:
 
 * On the front end, each block outputs a script tag that loads a small per-tool loader script from `https://rigpolice.com/embed/<tool>.js` in the reader's browser. That loader injects the tool's iframe (served from rigpolice.com) and resizes it to fit. The test itself runs inside that iframe, in the reader's own browser.
-* In the block editor only, the block fetches `https://rigpolice.com/embeds.json` (the list of embeddable tools) and `https://rigpolice.com/games.json` (the sensitivity-converter game list) to fill the tool and game pickers.
+* In the block editor only, the block fetches `https://rigpolice.com/embeds.json` (the list of embeddable tools and their modes) and `https://rigpolice.com/games.json` (the sensitivity-converter game list) to fill the tool, mode, and game pickers.
 
-This plugin sends no personal data about you or your readers to RigPolice. The editor requests are plain reads of public catalogs; the front-end loader passes only what you set in the block: the tool you picked, and the converter's game pair when you preset one. Nothing tracks your readers, and the plugin sets no cookies on your site.
+This plugin sends no personal data about you or your readers to RigPolice. The editor requests are plain reads of public catalogs; the front-end loader passes only what you set in the block: the tool you picked, the mode when you preset one, and the converter's game pair when you preset one. Nothing tracks your readers, and the plugin sets no cookies on your site.
 
 RigPolice privacy policy: https://rigpolice.com/privacy/
 RigPolice site and contact: https://rigpolice.com/about/
 
 == Changelog ==
+
+= 1.5.0 =
+* Added a Mode picker for tools that come in several modes, such as the CPS test with 1, 10, 30, and 60 second runs. Pick a mode in the block and the embedded tool opens on it. Leave it on Default for the tool's standard mode. The modes come from RigPolice, so a new one shows up with no plugin update.
+* Blocks you already published keep working with no changes.
 
 = 1.4.12 =
 * Added one line at the bottom of the block sidebar with a link to rate the plugin on WordPress.org. It shows only in the editor, never to your readers.

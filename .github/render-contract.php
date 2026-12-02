@@ -72,6 +72,51 @@ rpe_ok( false === strpos( $html, 'onload="alert(1)"' ), 'quote in tool cannot br
 rpe_ok( false === strpos( $html, 'onload="alert(2)"' ), 'quote in a game cannot break out of data-from', $html );
 rpe_ok( false !== strpos( $html, 'data-from="a&quot;' ), 'quotes in data-from are escaped', $html );
 
+$html = rpe_render( array( 'tool' => 'test-tool', 'modekind' => 'testkind', 'mode' => '30', 'modelink' => '/mouse/tests/test-tool-30/?ref=embed' ) );
+rpe_ok( false !== strpos( $html, 'data-testkind="30"' ), 'a mode emits data-<kind>=<value>', $html );
+rpe_ok( false !== strpos( $html, 'data-link="/mouse/tests/test-tool-30/?ref=embed"' ), 'a mode emits data-link with the variant page path', $html );
+
+$html = rpe_render( array( 'tool' => 'test-tool' ) );
+rpe_ok( false === strpos( $html, 'data-link' ) && false === strpos( $html, 'data-testkind' ), 'no mode attributes emit no mode data', $html );
+
+$html = rpe_render( array( 'tool' => 'test-tool', 'modekind' => '', 'mode' => '30', 'modelink' => '/x/?ref=embed' ) );
+rpe_ok( false === strpos( $html, 'data-link' ) && false === strpos( $html, 'data-=' ), 'an empty kind emits no mode data', $html );
+
+$html = rpe_render( array( 'tool' => 'test-tool', 'modekind' => 'testkind', 'mode' => '', 'modelink' => '/x/?ref=embed' ) );
+rpe_ok( false === strpos( $html, 'data-link' ) && false === strpos( $html, 'data-testkind' ), 'an empty mode emits no mode data and no link', $html );
+
+$html = rpe_render( array( 'tool' => 'test-tool', 'modekind' => 'testkind', 'mode' => '0', 'modelink' => '/x/?ref=embed' ) );
+rpe_ok( false !== strpos( $html, 'data-testkind="0"' ), 'a mode of "0" is a real mode', $html );
+
+$html = rpe_render( array( 'tool' => 'test-tool', 'modekind' => "testkind\n", 'mode' => '30', 'modelink' => '/x/?ref=embed' ) );
+rpe_ok( false !== strpos( $html, 'data-testkind="30"' ), 'a kind is trimmed before it is checked', $html );
+
+$html = rpe_render( array( 'tool' => 'test-tool', 'modekind' => 'x onload=alert(1)', 'mode' => '30', 'modelink' => '/x/?ref=embed' ) );
+rpe_ok( false === strpos( $html, 'onload' ) && false === strpos( $html, 'data-link' ), 'a kind that is not a lowercase word emits nothing', $html );
+
+$html = rpe_render( array( 'tool' => 'test-tool', 'modekind' => 'Testkind', 'mode' => '30', 'modelink' => '/x/?ref=embed' ) );
+rpe_ok( false === strpos( $html, 'data-testkind' ) && false === strpos( $html, 'data-Testkind' ), 'an uppercase kind emits nothing', $html );
+
+$html = rpe_render( array( 'tool' => 'test-tool', 'modekind' => "width\n", 'mode' => '99', 'modelink' => '/x/?ref=embed' ) );
+rpe_ok( false === strpos( $html, 'data-width' ) && false === strpos( $html, 'data-link' ), 'a kind with a trailing newline cannot slip past the anchor to data-width', $html );
+
+foreach ( array( 'width', 'link', 'nocredit', 'nofollow', 'from', 'to' ) as $reserved ) {
+	$html = rpe_render( array( 'tool' => 'test-tool', 'showcredit' => true, 'modekind' => $reserved, 'mode' => '99', 'modelink' => '/x/?ref=embed' ) );
+	rpe_ok( false === strpos( $html, 'data-' . $reserved ) && false === strpos( $html, 'data-link' ), "the reserved kind {$reserved} emits nothing", $html );
+}
+
+foreach ( array( '.evil.com/x', 'https://evil.com/x', 'javascript:alert(1)' ) as $link ) {
+	$html = rpe_render( array( 'tool' => 'test-tool', 'modekind' => 'testkind', 'mode' => '30', 'modelink' => $link ) );
+	rpe_ok( false !== strpos( $html, 'data-testkind="30"' ) && false === strpos( $html, 'data-link' ), "a link not starting with a slash is dropped: {$link}", $html );
+}
+
+$html = rpe_render( array( 'tool' => 'test-tool', 'modekind' => 'testkind', 'mode' => '', 'modelink' => '' ) );
+rpe_ok( false === strpos( $html, 'data-link' ), 'an empty link emits no data-link', $html );
+
+$html = rpe_render( array( 'tool' => 'test-tool', 'modekind' => 'testkind', 'mode' => 'a" onload="alert(3)', 'modelink' => '/x/?ref=embed' ) );
+rpe_ok( false === strpos( $html, 'onload="alert(3)"' ), 'a quote in a mode cannot break out of the attribute', $html );
+rpe_ok( false !== strpos( $html, 'data-testkind="a&quot;' ), 'quotes in a mode are escaped', $html );
+
 $tally = rpe_ok( null );
 echo "\n{$tally['passed']} passed, {$tally['failed']} failed\n";
 exit( $tally['failed'] > 0 ? 1 : 0 );

@@ -115,6 +115,7 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   soft-404 HTML that parsed), not as an empty catalog. `grep '^\s*\['` matches any LINE opening a bracket, so
   a nested array inside an error envelope would pass; jq asserts the WHOLE body is an array, which is what
   `Array.isArray` does.
+- **`embeds.json` also gets a `modes` shape check** (absent, or an array of `{value: number|string, label: string, link: string starting with /}`): the editor reads `modes` by field name, so a reshaped list breaks the Mode picker with no plugin change. Same signal-only status.
 
 ## `render-contract.php` invariants
 
@@ -132,7 +133,7 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   not a cosmetic bug) and `showcredit` drops it; `data-from`/`data-to` are emitted only when both games are set
   AND differ (the same guard the loader applies); absent `width` emits NO `data-width` (the loader falls back to
   the tool's default only when the attribute is missing); a quote in `tool` (`rawurlencode`d) or in a game
-  (`esc_attr` via `wp_get_script_tag()`) cannot break out; a game is the case that proves `&quot;`.
+  (`esc_attr` via `wp_get_script_tag()`) cannot break out; a game is the case that proves `&quot;`; a mode emits `data-<kind>` and `data-link` only for a lowercase-word, non-reserved kind (fictional `testkind`; `width`, `link`, `nocredit`, `nofollow`, `from`, `to` and `width\n` pinned), a link that starts with `/`, and a trimmed kind; no mode attributes change nothing.
 
 ## `editor-contract.mjs` invariants
 
@@ -154,6 +155,7 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   popover's first tabbable (so core's own `focusOnMount` would land there and the test can actually fail); and
   the suggestion list is expanded on open with no typing. Then ArrowDown moves `aria-activedescendant`, and
   Enter commits `tool` into the block attributes.
+- The Mode picker is pinned against a fixture `cps-test` row carrying `preset: 'duration'` and two `modes`: the field exists only for a tool with modes (or a stored mode), the list is Default then the catalog order, a pick stores `modekind` / `mode` / `modelink` and closes, Default clears all three and closes, a tool change clears them, and a stored mode missing from the catalog shows an alert that names it and an orphan option. The live catalog carries no modes until the site deploys them, so the contract never reads it.
 - The tool-picker wait is wrapped so a timeout reports WHY (block registered? blocks in editor? canvas found?
   placeholder text?) — a bare "timed out" is almost always either an unregistered block or a stub that didn't
   take.
