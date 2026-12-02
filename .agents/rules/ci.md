@@ -72,9 +72,10 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   ignored `WP_ENV_CORE` would run the SAME WordPress on every matrix leg and report all-green — a matrix that
   tests one version while claiming to test the range. The step greps `wp core version` and `exit 1`s on
   mismatch.
-- **`WP_ENV_PHP_VERSION: '8.1'`** — one PHP across the whole range, and it must be one they all support: WP
-  6.3 predates PHP 8.3 (wp-env's default) and the plugin floor is `Requires PHP: 7.4`. 8.1 sits inside every
-  supported set, so a red is the plugin's fault, not the interpreter's.
+- **`WP_ENV_PHP_VERSION`: the floor leg runs the PHP floor, the rest `8.1`.** `include` pairs WP `6.3` with
+  `Requires PHP: 7.4`, so PHP-8-only syntax reds before a 7.4 site fatals; raise it with `Requires PHP` in BOTH
+  manifests. `8.1` elsewhere sits inside every supported set (WP 6.3 predates PHP 8.3, wp-env's default), so a
+  red is the plugin's fault, not the interpreter's.
 - **`node-version: '26'` is a REQUIREMENT, not a preference** — the CDP harness talks over Node's BUILT-IN
   `WebSocket` global (no puppeteer, no playwright), stable only from Node 22 (wp-env 12 also needs `>=22.13`).
 - `@wordpress/env` and `eslint` are exact-pinned in `.github/tools/package.json` like every action here — an unpinned toolchain reds every open branch on
