@@ -54,7 +54,7 @@ foreach ( $files as $file ) {
 }
 
 if ( $failures ) {
-	fwrite( STDERR, "PHP comments are not allowed. Put the WHY in .agents/rules/ or AGENTS.md.\n\n" );
+	fwrite( STDERR, "PHP comments are not allowed. Put the WHY in .agents/rules/.\n\n" );
 	foreach ( $failures as $f ) {
 		fwrite( STDERR, '  ' . $f . "\n" );
 	}
