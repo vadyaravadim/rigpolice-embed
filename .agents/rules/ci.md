@@ -8,7 +8,7 @@ paths:
 # RigPolice Embed — CI gates and contract harnesses
 
 (Release mechanics — tag-driven deploy, the two version literals, `git archive` vs rsync, the 10up SVN
-action, the Playground blueprint — live in `AGENTS.md`. This file is about the GATES.)
+action, the Playground blueprint — live in `release.md`. This file is about the GATES.)
 
 ## The three gates (`ci.yml`)
 
@@ -44,9 +44,9 @@ action, the Playground blueprint — live in `AGENTS.md`. This file is about the
   that one is IRREVERSIBLE, the version number is burned. Any future release-blocking check belongs in a job
   both deploys depend on, for the same reason.
 - **The match is EXACT (`$0 == "= X.Y.Z ="`), never a prefix** — `= 1.4 =` must not be satisfied by
-  `= 1.4.10 =`. Same leak as a word-prefix entry in the comment allowlist (see `AGENTS.md`).
+  `= 1.4.10 =`. Same leak as a word-prefix entry in the comment allowlist (see `project.md`).
 - **It checks presence and non-emptiness, not quality.** A one-word section passes. A machine can guarantee
-  that notes were WRITTEN, not that they are good; the writing itself stays a human step (`AGENTS.md`,
+  that notes were WRITTEN, not that they are good; the writing itself stays a human step (`release.md`,
   release workflow).
 - **Both `readme.txt` and the workflow are read from the TAGGED commit.** Adding the section to `main` after
   the tag does nothing. Recovery is: add the section, `git tag -d vX.Y.Z`,
