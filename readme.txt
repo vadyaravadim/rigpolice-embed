@@ -2,7 +2,7 @@
 Contributors: rigpolice
 Tags: gaming, speed test, calculator, interactive, diagnostics
 Requires at least: 6.3
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.5.0
 License: GPLv2 or later
@@ -78,8 +78,9 @@ Not by default. You can optionally turn on a small credit link under the tool wi
 
 1. One block, every RigPolice test. Search the live catalog or narrow it by section (mouse, monitor, keyboard, audio, gaming, system, mobile), and new tools show up on their own.
 2. Sensitivity converter: preset the From and To game, so readers land straight on the conversion your post is about.
-3. Published. The test runs inside the post, right where readers already are. No download, no sign-up, and the frame resizes itself to fit.
-4. Two settings, and that is the whole plugin: cap the width to match your layout, and decide whether a credit link shows under the tool. It is off unless you turn it on.
+3. Mode picker: the CPS test comes in 1, 10, 30 and 60 second runs. Pick a mode in the block and the embedded tool opens on it; leave it on Default for the tool's standard mode. The modes come from RigPolice, so a new one shows up with no plugin update.
+4. Published. The test runs inside the post on the mode you picked, right where readers already are. No download, no sign-up, and the frame resizes itself to fit.
+5. Two settings, and that is the whole plugin: cap the width to match your layout, and decide whether a credit link shows under the tool. It is off unless you turn it on.
 
 == External Services ==
 
@@ -103,6 +104,8 @@ RigPolice site and contact: https://rigpolice.com/about/
 = 1.5.0 =
 * Added a Mode picker for tools that come in several modes, such as the CPS test with 1, 10, 30, and 60 second runs. Pick a mode in the block and the embedded tool opens on it. Leave it on Default for the tool's standard mode. The modes come from RigPolice, so a new one shows up with no plugin update.
 * Blocks you already published keep working with no changes.
+* Tested with WordPress 7.2.
+* Refreshed the directory screenshots: the Mode picker and a published 30 second CPS run.
 
 = 1.4.12 =
 * Added one line at the bottom of the block sidebar with a link to rate the plugin on WordPress.org. It shows only in the editor, never to your readers.

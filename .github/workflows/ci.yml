@@ -72,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        wp: [ '6.3', '7.1.5', '7.2-RC4' ]
+        wp: [ '6.3', '7.2' ]
         include:
           - wp: '6.3'
             php: '7.4'
