@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-      - 'release/**'
   workflow_call:
     inputs:
       strict-readme:
@@ -17,18 +16,24 @@ on:
         type: boolean
         default: false
 
+permissions: {}
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ !startsWith( github.ref, 'refs/tags/' ) }}
 
 jobs:
   no-comments:
     name: No comments (JS / CSS / PHP)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
           cache: npm
@@ -53,37 +58,48 @@ jobs:
   plugin-check:
     name: Plugin Check (WordPress.org compliance)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Extract the shipped file set
         run: |
           mkdir -p build
           git archive --format=tar --prefix=rigpolice-embed/ HEAD | tar -xf - -C build
 
-      - uses: wordpress/plugin-check-action@v1.1.9
+      - uses: wordpress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
         with:
           build-dir: ./build/rigpolice-embed
           ignore-codes: ${{ !inputs.strict-readme && 'outdated_tested_upto_header' || '' }}
 
   contracts:
-    name: Contracts (WP ${{ matrix.wp }}, PHP ${{ matrix.php || '8.1' }})
+    name: Contracts (${{ matrix.leg }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
-        wp: [ '6.3', '7.2' ]
         include:
-          - wp: '6.3'
+          - leg: floor
+            wp: '6.3'
             php: '7.4'
+          - leg: ceiling
+            wp: '7.2'
+            php: '8.1'
     env:
       WP_ENV_CORE: https://wordpress.org/wordpress-${{ matrix.wp }}.zip
-      WP_ENV_PHP_VERSION: ${{ matrix.php || '8.1' }}
+      WP_ENV_PHP_VERSION: ${{ matrix.php }}
       WP_BASE_URL: http://localhost:8888
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
           cache: npm
@@ -106,7 +122,7 @@ jobs:
             *) echo "::error::asked for WordPress ${{ matrix.wp }} but the stand is running '$actual' — WP_ENV_CORE was not honored, so this job would have tested the wrong version"; exit 1 ;;
           esac
 
-      - name: Confirm the PHP under test really is ${{ matrix.php || '8.1' }}
+      - name: Confirm the PHP under test really is ${{ matrix.php }}
         run: |
           actual=$(wp-env run cli php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;' 2>/dev/null | tr -d '\r' | grep -E '^[0-9]+\.[0-9]+$' | head -1)
           echo "requested=$WP_ENV_PHP_VERSION actual=$actual"
@@ -135,3 +151,18 @@ jobs:
             echo "$url: ok"
           done
           exit "$fail"
+
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: true

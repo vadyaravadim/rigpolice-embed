@@ -76,16 +76,16 @@ Releases are automated by `.github/workflows/release.yml` (tag-driven). To cut o
 1. Bump the version in **two** places — the `Version:` header in `rigpolice-embed.php` and `readme.txt`'s
    `Stable tag:` — and add a `readme.txt` changelog entry. (`block.json` has no `version`; `index.asset.php`
    reads it from the header, so both stay in sync automatically.)
-2. Commit, then push a matching tag:
+2. Merge that through a pull request, then push a matching tag on the merged commit of `main`:
 
    ```bash
-   git tag v1.4.10 && git push origin v1.4.10
+   git tag vX.Y.Z <sha> && git push origin vX.Y.Z
    ```
 
-The workflow verifies those two versions equal the tag (fails loud on any mismatch), packages the zip with
-`git archive` (plugin at `rigpolice-embed/rigpolice-embed.php` inside), publishes a GitHub Release with it,
-and in a parallel job deploys the same set to the WordPress.org SVN repo (trunk, `tags/<version>`, and
-`.wordpress-org/*` into `assets/`). For a one-off local build use that same `git archive`: `.gitattributes`
+The workflow verifies those two versions equal the tag (fails loud on any mismatch), deploys the plugin to the WordPress.org SVN repo
+(trunk, `tags/<version>`, and `.wordpress-org/*` into `assets/`), then packages the same set with `git archive`
+(plugin at `rigpolice-embed/rigpolice-embed.php` inside) and publishes a GitHub Release with notes generated from the merged
+pull requests. For a one-off local build use that same `git archive`: `.gitattributes`
 `export-ignore` is the ONE list scoping what ships, and a plain `zip -r` of a checkout ignores it.
 
 ## Links
