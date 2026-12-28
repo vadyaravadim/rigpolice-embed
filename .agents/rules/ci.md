@@ -41,6 +41,9 @@ The rulesets match `rigpolice-probe` and the Latency Toolbox repositories. The A
 - **Required checks, all from GitHub Actions:** `No comments (JS / CSS / PHP)`, `Plugin Check (WordPress.org compliance)`,
   `Contracts (floor)`, `Contracts (ceiling)`, `workflows` (zizmor), `analyze` (CodeQL), `scan` (gitleaks). `workflows` sends its findings to the Security tab and stays green, as in `rigpolice-probe`: look there before a merge that touches `.github`. `catalog-alive` and the RC leg stay out.
   Renaming a required job blocks every merge until the ruleset lists the new name, so the contract legs are named by role, not by version.
+- **In a pull request `analyze` sees only alerts in the changed lines; on `main` it sees all of them, and a red one there blocks the release.** Look at the
+  `main` run before tagging. `.github/codeql/codeql-config.yml` leaves out only `editor-contract.mjs`: it drives a local Chrome by building code from its own
+  constants, which CodeQL reports as injection.
 - The maintainer cannot approve their own pull request and bypasses the ruleset inside it: wait for the checks, then
   `gh pr merge --squash --admin`. The bypass skips red checks too, so look at them first.
 - **Create the pull request with its label:** `gh pr create --label <label>`. The title becomes a line of the release notes and the label picks its
