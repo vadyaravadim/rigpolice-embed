@@ -18,6 +18,10 @@ live in the editor to fill its pickers: `rigpolice.com/embeds.json` (tools) + `r
 WP's KSES never strips it (a static `save()` output would be filtered for non-admin editors). The editor
 (`index.js`) fetches the two catalogs live to fill the tool, mode and game pickers.
 
+**Keep the plugin extremely thin.** No settings page, origin-override hook or constant, or build machinery: extra surface is
+pure liability in a published plugin, and the site already ships changes without a release. What only local testing needs goes
+to the dev mu-plugin in `.wp-env/`. A real bug fix belongs in the plugin.
+
 ## Core principle — the code carries no comments
 
 **Where does an invariant live so it reaches whoever is about to break it?** Not in a `//` beside the
@@ -64,7 +68,7 @@ like) matches the one the site pins. Past changelog entries stay as shipped.
 
 ## Local dev stand (wp-env) — for e2e testing the block
 
-`npm ci --prefix .github/tools`, then `.github/tools/node_modules/.bin/wp-env start` boots WP on `localhost:9400` (admin/password) with the plugin mounted live from
+`npm ci --prefix .github/tools`, then `.github/tools/node_modules/.bin/wp-env start` boots WP on `localhost:8888` (admin/password) with the plugin mounted live from
 the working tree, so editor edits show up on reload with no build step. Drive the real editor with
 `wp.data` (`insertBlock` / `updateBlockAttributes`) rather than clicking the inserter, and create
 front-end fixtures with `wp post create --post_content='<!-- wp:rigpolice/embed {...} /-->'` — far faster
@@ -77,6 +81,12 @@ pickers work against PROD `rigpolice.com` out of the box; the dev mu-plugin no-o
   path that doesn't exist yet, and `wp-env start` dies with
   `mountpoint ... is outside of rootfs`. A directory map mounts reliably; `.wp-env/` holds only the dev
   mu-plugin, so nothing extra leaks into `mu-plugins/`.
+- **Against a local site build:** in the site repo run `npm run build && npm run dev:worker`, then set `RIGPOLICE_EMBED_DEV_ORIGIN` to
+  `http://localhost:8787`, not `host.docker.internal`: the host browser loads the URL, not the container. Hard-reload after a
+  site rebuild, because the loaders are cached for an hour.
+- After a change of `core`, run `wp-env run cli wp core update-db`: wp-env keeps the old database.
+- Run container commands with `wp-env run cli`, and give paths relative to the WordPress root: Git Bash on Windows rewrites an
+  absolute `/var/www/...`.
 - Assert `render.php`'s real output server-side (`wp eval 'echo do_blocks(get_post(N)->post_content);'`)
   instead of eyeballing the page — it shows the exact `data-*` set, and `wp_get_script_tag()` escapes every
   attribute (`esc_attr`), so injected quotes in `tool`/`from` cannot break out.

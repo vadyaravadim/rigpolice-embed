@@ -8,7 +8,7 @@ Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Add free hands-on gear tests to any post. Readers check their mouse, keyboard, monitor, and click speed right where they read, no sign-up.
+Embed a keyboard tester, mouse double-click test or monitor test in a WordPress post. Readers can test their gear without leaving the guide.
 
 == Description ==
 

@@ -15,6 +15,8 @@ Work on a feature branch (e.g. `release/x.y.z`), merge into `main` (`--no-ff` ke
 then tag `vX.Y.Z` and push the tag. Prod deploy is driven by the **tag** (`release.yml`:
 `on: push: tags: v*`), not by pushing to `main`, so the tag is what ships a release.
 
+- **Edit now, release later.** A site change that needs a plugin change gets it in the same session, on a branch, so it is not
+  lost. The tag waits for the owner's word and for the site side to be live: a WordPress.org release cannot be taken back.
 - **Version lives as a literal in exactly two spots** and both must equal the tag (minus the leading `v`):
   the plugin header `Version:` in `rigpolice-embed.php` and readme.txt's `Stable tag:`. `release.yml`
   fails loud on a mismatch (`block.json` omits `version`; `index.asset.php` derives it from the header, so
