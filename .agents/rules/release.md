@@ -9,11 +9,14 @@ paths:
 
 # RigPolice Embed: release
 
-## Release workflow — branch → merge → tag
+## Release workflow — pull request → squash → tag
 
-Work on a feature branch (e.g. `release/x.y.z`), merge into `main` (`--no-ff` keeps the release legible),
-then tag `vX.Y.Z` and push the tag. Prod deploy is driven by the **tag** (`release.yml`:
-`on: push: tags: v*`), not by pushing to `main`, so the tag is what ships a release.
+The version bump and the changelog entry land in `main` through a pull request (`ci.md`). Then tag the merged commit:
+`git tag vX.Y.Z <sha>`, `git push origin vX.Y.Z`. The **tag** drives the deploy (`release.yml`: `on: push: tags: v*`), not a push to `main`.
+
+- **Only the maintainer can create a `v*` tag, nobody can move or delete one (tag rulesets), and releases are immutable (repo setting).**
+  A broken release is fixed by the next patch version, never by re-tagging. Tag only a commit of `main` whose checks are green, and check
+  the number twice: a failed tag burns its version, and a too high one blocks every lower version after it.
 
 - **Edit now, release later.** A site change that needs a plugin change gets it in the same session, on a branch, so it is not
   lost. The tag waits for the owner's word and for the site side to be live: a WordPress.org release cannot be taken back.
@@ -23,13 +26,13 @@ then tag `vX.Y.Z` and push the tag. Prod deploy is driven by the **tag** (`relea
   those can't skew). Bump both + add a changelog entry before tagging.
 - **Readme tags + short description are read from the Stable-tag version dir** (`/tags/<stable>/`), so
   shipping a metadata-only change still requires a version bump + release, not a trunk-only edit.
-- Deploy: `release.yml` runs two parallel jobs on the tag — a GitHub Release, and a WordPress.org SVN
-  deploy via `10up/action-wordpress-plugin-deploy` (syncs trunk scoped by `.gitattributes export-ignore`,
-  copies `.wordpress-org/*` into SVN `assets/`, tags `tags/<version>`). Requires repo secrets
+- Deploy: after `ci`, `checks` (CodeQL and gitleaks of the commit) and `gate`, `release.yml` runs the WordPress.org SVN
+  deploy and, last, creates the GitHub Release with the zip, `SHA256SUMS.txt` and build provenance. A run that failed for an outside reason (network, SVN
+  password) is finished with "Re-run failed jobs"; one that failed on the code needs the next version. The SVN deploy goes via `10up/action-wordpress-plugin-deploy` (syncs trunk scoped by `.gitattributes export-ignore`,
+  copies `.wordpress-org/*` into SVN `assets/`, tags `tags/<version>`). Requires the secrets
   `SVN_USERNAME` (`rigpolice`, case-sensitive) + `SVN_PASSWORD` (the separate WordPress.org SVN password
-  from the WP.org profile → Account & Security, not the account password); run `gh secret list` before
-  tagging, because a missing secret fails only the SVN job after the GitHub Release is already out. The
-  action is pinned to an exact version: it publishes no floating major tag. WP.org search can take up to
+  from the WP.org profile → Account & Security, not the account password). They belong to the `release` environment, which only `v*` tags can use, never to the
+  repository: `gh secret set SVN_PASSWORD --env release`. WP.org search can take up to
   72 hours to reflect a release, so a stale listing right after a tag is not a failed deploy.
 - **The GitHub zip is packaged with `git archive`, NOT `rsync` — keep it that way.** `.gitattributes`
   `export-ignore` is the ONE list scoping what ships, and only `git archive` (the zip) and the 10up action
@@ -37,25 +40,9 @@ then tag `vX.Y.Z` and push the tag. Prod deploy is driven by the **tag** (`relea
   --exclude='.*'` only drops DOTfiles, so it silently ships export-ignored non-dotfiles (`AGENTS.md`,
   `README.md`) in the GitHub zip while WP.org drops them — the artifacts drift and the invariant the
   comments promise quietly becomes false.
-- **The release notes are written BY HAND after the `release` job — never left as generated.** `release.yml`
-  calls `gh release create --generate-notes`, and GitHub's generator lists only merged PULL REQUESTS. Work
-  here lands mostly through LOCAL `--no-ff` merges, which it cannot see: v1.4.8 shipped seven user-facing
-  changes and its release body is a bare compare link. Rewrite the body from readme.txt's changelog — the
-  same text WordPress.org shows, so the two cannot drift:
-
-  ```bash
-  VERSION=1.4.10
-  awk -v want="= $VERSION =" '{sub(/\r$/,"")} $0==want{on=1;next} on&&/^= [0-9]+\.[0-9]+/{exit} on' readme.txt > notes.md
-  gh release edit "v$VERSION" --notes-file notes.md
-  ```
-
-  **Versions skipped since the last TAG go into the same body** — v1.4.10 carried 1.4.9, which was merged to
-  `main` but never tagged, so a reader of the releases page would otherwise never see it. Add the
-  developer-facing changes (CI pins, matrix moves, doctrine) under a separate heading; readme.txt's changelog
-  is for authors using the block and deliberately says nothing about them. The `changelog` job in
-  `release.yml` guarantees the SOURCE exists — a tag whose version has no `= X.Y.Z =` section stops the
-  release before either deploy runs (`.agents/rules/ci.md`) — but nothing can red on a body left as
-  generated, so rewriting it is a step OF the release, not optional polish.
+- **The release notes are generated by GitHub from the merged pull requests since the last released version.** Nobody edits them afterwards:
+  the pull request titles and labels are the notes (`ci.md`). readme.txt's changelog stays hand-written, because WordPress.org shows it to
+  authors using the block; `gate` stops a version without its section.
 
 ## Live Preview (WordPress.org Playground demo)
 

@@ -7,14 +7,14 @@ paths:
 
 # RigPolice Embed — CI gates and contract harnesses
 
-(Release mechanics — tag-driven deploy, the two version literals, `git archive` vs rsync, the 10up SVN
+(Release mechanics — tag-driven deploy, the version literals, `git archive` vs rsync, the 10up SVN
 action, the Playground blueprint — live in `release.md`. This file is about the GATES.)
 
-## The three gates (`ci.yml`)
+## The plugin gates (`ci.yml`)
 
-- **All three are `workflow_call`-able and `release.yml` gates BOTH deploy jobs on them (`needs: ci`)** — a
+- **All of them are `workflow_call`-able and `release.yml` gates the deploy on them (`needs: ci`)** — a
   tag can never ship code that didn't pass the same checks a branch runs.
-- **`plugin-check`** (`wordpress/plugin-check-action@v1.1.9`) — WordPress.org compliance (escaping, readme,
+- **`plugin-check`** (`wordpress/plugin-check-action`) — WordPress.org compliance (escaping, readme,
   i18n, guidelines). Catches the class of mistake that gets a release REJECTED by WP.org.
 - **`contracts` / render-contract** (`.github/render-contract.php`) — asserts render.php's OUTPUT through
   `do_blocks()` in a REAL WordPress via `wp eval-file`. `save()` returns null, so render.php IS what readers
@@ -31,34 +31,51 @@ action, the Playground blueprint — live in `release.md`. This file is about th
   `npm ci --prefix .github/tools` and put its `.bin` on `PATH`. Its `overrides` patch wp-env's vulnerable
   transitive deps: drop each once wp-env ships the fix. plugin-check brings its own WordPress.
 
-## The fourth gate lives in `release.yml`: `changelog`
+## Pull requests are the only way into `main`
 
-- **It exists because NOTHING else notices a version with no changelog entry.** Plugin Check does not read the
-  changelog at all (grep its `Plugin_Readme_Check` — zero mentions), and `release.yml`'s version step only
-  compares the two version LITERALS against the tag. So `v1.4.11` with no `= 1.4.11 =` section would ship
+The rulesets match `rigpolice-probe` and the Latency Toolbox repositories. The Actions settings match the Latency Toolbox, the stricter of the two.
+
+- **The ruleset "main" requires a pull request with the code owner's approval, resolved conversations, a linear history
+  and a branch that is up to date with `main`.** Merges are squash or rebase only. Direct pushes, force pushes and deletion are rejected,
+  the maintainer's included. A new push dismisses the approval, and the last push needs an approval from someone else.
+- **Required checks, all from GitHub Actions:** `No comments (JS / CSS / PHP)`, `Plugin Check (WordPress.org compliance)`,
+  `Contracts (floor)`, `Contracts (ceiling)`, `workflows` (zizmor), `analyze` (CodeQL), `scan` (gitleaks). `workflows` sends its findings to the Security tab and stays green, as in `rigpolice-probe`: look there before a merge that touches `.github`. `catalog-alive` and the RC leg stay out.
+  Renaming a required job blocks every merge until the ruleset lists the new name, so the contract legs are named by role, not by version.
+- The maintainer cannot approve their own pull request and bypasses the ruleset inside it: wait for the checks, then
+  `gh pr merge --squash --admin`. The bypass skips red checks too, so look at them first.
+- **Create the pull request with its label:** `gh pr create --label <label>`. The title becomes a line of the release notes and the label picks its
+  category in `.github/release.yml`: `enhancement`, `bug`, `documentation`, `dependencies`. No label means Other. Write the title for the plugin's user.
+- **Every action is pinned to a full commit SHA with its version in a comment.** The repository rejects an unpinned action, also one nested in
+  another action, and any action outside GitHub's own and the allowlist: `wordpress/plugin-check-action`, `nick-fields/retry` (nested in it),
+  `10up/action-wordpress-plugin-deploy`, `zizmorcore/zizmor-action`. A new one needs the allowlist (Settings, Actions, General) first.
+- Workflows start with `permissions: {}`, each job asks for what it needs, and checkouts set `persist-credentials: false`.
+
+## The release gate lives in `release.yml`: `gate`
+
+- **It checks everything that must hold before the WordPress.org deploy:** the commit is on `main`, the tag is `vX.Y.Z`, no GitHub
+  release exists for it, both version literals equal the tag, the changelog section exists, and the generated notes hold a `/pull/<n>` link.
+- **The changelog check exists because NOTHING else notices a version with no changelog entry.** Plugin Check does not read the
+  changelog at all (grep its `Plugin_Readme_Check` — zero mentions). So `v1.4.11` with no `= 1.4.11 =` section would ship
   green, and WordPress.org would show a plugin whose changelog never mentions the version people just
   installed.
-- **It is a JOB, not a step inside `release` — and that is the whole point.** This repo deploys from TWO
-  parallel jobs (`release` → GitHub Release, `wordpress-org` → SVN), both `needs:` the gate. A step-level
-  check inside `release` would fail the GitHub release while the WordPress.org publish went out anyway — and
-  that one is IRREVERSIBLE, the version number is burned. Any future release-blocking check belongs in a job
-  both deploys depend on, for the same reason.
+- **It is a JOB that `wordpress-org` needs, and `release` needs `wordpress-org`.** The SVN publish is IRREVERSIBLE, the version number is burned,
+  so any future release-blocking check belongs in this job, never in a step after the deploy. The one exception is "Require the highest version tag":
+  it runs inside `wordpress-org`, because "Re-run failed jobs" skips a passed `gate` and a re-run of an old release would put its version back into trunk.
 - **The match is EXACT (`$0 == "= X.Y.Z ="`), never a prefix** — `= 1.4 =` must not be satisfied by
   `= 1.4.10 =`. Same leak as a word-prefix entry in the comment allowlist (see `project.md`).
 - **It checks presence and non-emptiness, not quality.** A one-word section passes. A machine can guarantee
   that notes were WRITTEN, not that they are good; the writing itself stays a human step (`release.md`,
   release workflow).
 - **Both `readme.txt` and the workflow are read from the TAGGED commit.** Adding the section to `main` after
-  the tag does nothing. Recovery is: add the section, `git tag -d vX.Y.Z`,
-  `git push origin :refs/tags/vX.Y.Z`, tag again — or just ship the next patch version.
+  the tag does nothing, and a `v*` tag can be neither moved nor deleted. Recovery is the next patch version.
 
 ## The matrix — two ends, not every version
 
-- `matrix.wp` = the **floor** (`Requires at least: 6.3` in BOTH `rigpolice-embed.php` and
+- The legs are the **floor** (`Requires at least: 6.3` in BOTH `rigpolice-embed.php` and
   `readme.txt`) and the **ceiling** (readme's `Tested up to` at its latest patch: a bare `x.y` zip is `x.y.0`, not what sites run once a patch ships). In-between versions buy almost nothing: core
   only ADDS component APIs across a range like this, so what bites is using something too NEW — which the
   floor catches.
-- **A third leg runs only while the next WordPress is in RC** (its latest RC): it proves the next version before
+- **A third leg, `rc`, runs only while the next WordPress is in RC** (its latest RC): it proves the next version before
   `Tested up to` may claim it. On the final release it replaces the old ceiling and `Tested up to` moves with it.
 - **Move each end honestly**: raise the floor only by raising `Requires at least` in BOTH manifests; move the
   ceiling when `Tested up to` moves.
@@ -72,7 +89,7 @@ action, the Playground blueprint — live in `release.md`. This file is about th
   ignored `WP_ENV_CORE` would run the SAME WordPress on every matrix leg and report all-green — a matrix that
   tests one version while claiming to test the range. The step greps `wp core version` and `exit 1`s on
   mismatch.
-- **`WP_ENV_PHP_VERSION`: the floor leg runs the PHP floor, the rest `8.1`.** `include` pairs WP `6.3` with
+- **`WP_ENV_PHP_VERSION`: the floor leg runs the PHP floor, the rest `8.1`.** The floor leg pairs WP `6.3` with
   `Requires PHP: 7.4`, so PHP-8-only syntax reds before a 7.4 site fatals; raise it with `Requires PHP` in BOTH
   manifests. `8.1` elsewhere sits inside every supported set (WP 6.3 predates PHP 8.3, wp-env's default), so a
   red is the plugin's fault, not the interpreter's.
@@ -91,8 +108,8 @@ action, the Playground blueprint — live in `release.md`. This file is about th
   applied by the CALLER): `inputs.strict-readme` → `''` → falsy → negated true → the code is passed → check
   muted. Which is exactly what branch runs want — `release.yml` passes `strict-readme: true`, because a stale
   `Tested up to` must block the RELEASE, not turn every open branch red the day WordPress ships a version.
-- **`concurrency.cancel-in-progress: ${{ !startsWith( github.ref, 'refs/tags/' ) }}`** — each contracts leg
-  boots its own WordPress + browser, so a superseded push must not keep paying for it; **tags are EXEMPT** (a
+- **`concurrency` groups by pull request number, or by commit outside one** — each contracts leg
+  boots its own WordPress + browser, so a superseded push to a pull request must not keep paying for it, while every commit of `main` keeps its own run; **tags are EXEMPT** (a
   release run must never be cancelled by a later push).
 
 ## `plugin-check` input = the shipped set, not the working tree
