@@ -143,7 +143,7 @@ action, the Playground blueprint — live in `release.md`. This file is about th
 ## `editor-contract.mjs` invariants
 
 - Zero deps by design: headless Chrome (preinstalled on `ubuntu-latest`; `CHROME_BIN` overrides) driven over
-  CDP on Node's built-in `WebSocket`. `WP_BASE_URL` defaults to `http://localhost:9400` (the wp-env port).
+  CDP on Node's built-in `WebSocket`. `WP_BASE_URL` defaults to `http://localhost:8888` (the wp-env port).
 - **Throwaway profile + `--remote-debugging-port=0`, port read back from `DevToolsActivePort`.** A FIXED port
   silently attaches to a leftover browser from an earlier run, and the script then waits forever on a page that
   will never navigate.

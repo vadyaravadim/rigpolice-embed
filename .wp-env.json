@@ -1,7 +1,7 @@
 {
   "core": "WordPress/WordPress#7.1",
   "plugins": ["."],
-  "port": 9400,
+  "port": 8888,
   "config": {
     "WP_DEBUG": true
   },

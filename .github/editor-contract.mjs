@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const BASE = process.env.WP_BASE_URL || 'http://localhost:9400';
+const BASE = process.env.WP_BASE_URL || 'http://localhost:8888';
 const USER = 'admin';
 const PASS = 'password';
 

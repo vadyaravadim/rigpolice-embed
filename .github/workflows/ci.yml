@@ -79,7 +79,7 @@ jobs:
     env:
       WP_ENV_CORE: https://wordpress.org/wordpress-${{ matrix.wp }}.zip
       WP_ENV_PHP_VERSION: ${{ matrix.php || '8.1' }}
-      WP_BASE_URL: http://localhost:9400
+      WP_BASE_URL: http://localhost:8888
     steps:
       - uses: actions/checkout@v7
 
